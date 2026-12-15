@@ -19,6 +19,11 @@ const {
   logApiMiddleware,
 } = require("../middlewares/audit-log");
 
+// Express 5 (path-to-regexp v8) uses brace groups for optional path segments.
+// Convert the Express 4 form `/:param?` to `{/:param}` when registering routes.
+const toExpress5Path = (path) =>
+  path.replace(/\/:([A-Za-z0-9_]+)\?/g, "{/:$1}");
+
 let authMiddleware = async (req, res, next) => {
   try {
     const decoded = await verifyToken(
@@ -121,7 +126,7 @@ const generateEndpoint = ({
 
   method = method.toLowerCase();
 
-  Endpoints[method](path, middlewares, handler, afterMiddlewares);
+  Endpoints[method](toExpress5Path(path), middlewares, handler, afterMiddlewares);
 
   if (configStore.get("/enableSwagger")) {
     path = swaggerPath ? swaggerPath : path;
