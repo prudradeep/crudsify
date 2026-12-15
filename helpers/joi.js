@@ -200,11 +200,10 @@ const generatePaginationObjectQuery = () => {
       ),
     $limit: Joi.number()
       .integer()
-      .min(1)
       .max(maxLimit)
       .optional()
       .description(
-        `The maximum number of records to return. This is typically used in pagination and cannot exceed ${maxLimit}.`
+        `The maximum number of records to return. Values of 0 or less use the default limit. This is typically used in pagination and cannot exceed ${maxLimit}.`
       ),
   };
   if (configStore.get("/allowParanoidQueries")) {
