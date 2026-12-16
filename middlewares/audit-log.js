@@ -6,6 +6,33 @@ const { getIP } = require("../utils");
 const { AuditLogger } = require("../helpers/logger");
 const { AUDIT_LOG_STORAGE } = require("../config/constants");
 
+const isSensitivePayloadKey = (key) => {
+  const normalizedKey = key.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return (
+    normalizedKey.includes("password") ||
+    normalizedKey.includes("secret") ||
+    normalizedKey === "authorization" ||
+    normalizedKey === "credential" ||
+    normalizedKey === "credentials" ||
+    normalizedKey.endsWith("token") ||
+    normalizedKey === "otp" ||
+    normalizedKey.endsWith("otp") ||
+    normalizedKey === "apikey" ||
+    normalizedKey === "clientkey"
+  );
+};
+
+const filterSensitivePayload = (value) => {
+  if (Array.isArray(value)) return value.map(filterSensitivePayload);
+  if (!value || typeof value !== "object") return value;
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !isSensitivePayloadKey(key))
+      .map(([key, nestedValue]) => [key, filterSensitivePayload(nestedValue)])
+  );
+};
+
 /**
  * Middleware to log create actions.
  * @param model
@@ -327,6 +354,10 @@ exports.saveLogMiddleware = (req, res, next) => {
   try {
     if (configStore.get("/enableAuditLog")) {
       if (req.auditLog) {
+        // Redact credentials from every audit path, including CRUD loggers and
+        // custom endpoints that don't define an explicit payloadFilter.
+        req.auditLog.payload = filterSensitivePayload(req.auditLog.payload);
+
         if (configStore.get("/auditLogStorage") === AUDIT_LOG_STORAGE.FILE) {
           AuditLogger.log("audit", req.auditLog);
         } else if (

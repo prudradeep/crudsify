@@ -110,8 +110,9 @@ const Config = {
   cors: false,
 
   /**
-   * Express trust proxy setting. Set this to the exact proxy hop count or
-   * trusted proxy addresses when the application is deployed behind a proxy.
+   * Express trust proxy setting. Keep false unless deployed behind a proxy;
+   * then set exact trusted proxy addresses or a verified proxy hop count.
+   * Do not set true, because that trusts client-supplied forwarded addresses.
    * default: false
    * @type {boolean|number|string|string[]}
    */

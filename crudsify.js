@@ -39,6 +39,12 @@ Crudsify.use(express.json({
 
 module.exports = async (authStrategy = false, globalMiddleware=[]) => {
   try {
+    if (configStore.get("/trustProxy") === true) {
+      throw new Error(
+        'The "trust proxy" setting cannot be true. Configure trusted proxy addresses or a verified proxy hop count.'
+      );
+    }
+
     if (configStore.get("/authentication")) {
       const jwtConfig = configStore.get("/jwt");
       if (!jwtConfig.secret || !jwtConfig.algo) {
